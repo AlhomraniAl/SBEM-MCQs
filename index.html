@@ -108,7 +108,7 @@ details.ex summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px
         <select id="key" style="width:100%">
           <option value="all">Any (show how each answer was marked)</option>
           <option value="sure">Only answers marked by the source author</option>
-          <option value="unsure">Only unverified or missing answers</option>
+          <option value="unsure">Only unverified or Claude-answered</option>
         </select>
       </div>
       <div class="field"><label for="num">Number of questions</label>
@@ -250,7 +250,7 @@ h2.h{font-size:22px;margin:26px 0 12px}
 <script>
 {
 const SECS=["Cardiology + Arrhythmia","Resuscitation","Pulmonary + Critical respiratory care","Neurology + Neurosurgical","Gastrointestinal + Hepatobiliary","Infectious diseases + Sepsis","Trauma","Orthopedics","Toxicology","Environmental","Endocrine + Electrolytes","Nephrology","Hematology and Oncology","Dermatology","ENT","Ophthalmology","Urology","Psychiatry","OB/GYN","Pediatrics"];
-const BASIS={typed:"Answer key typed in the source file",corrected:"Corrected answer marked by the source author",highlight:"Answer highlighted in the source file",handwritten:"Answer handwritten in the source file",selected:"Unverified: this is the option a resident selected during the exam, not a confirmed key",none:"No answer is marked in the source file"};
+const BASIS={typed:"Answer key typed in the source file",corrected:"Corrected answer marked by the source author",highlight:"Answer highlighted in the source file",handwritten:"Answer handwritten in the source file",selected:"Unverified: this is the option a resident selected during the exam, not a confirmed key",none:"No answer is marked in the source file",claude:"Answered by Claude: no answer was marked in the source file"};
 const SURE=new Set(["typed","corrected","highlight","handwritten"]);
 const LK="emqb.progress.v1", SK="emqb.setup.v1";
 const $=i=>document.getElementById(i);
@@ -363,9 +363,12 @@ function renderQ(){
       <h3>${!q.a?"No answer key for this question":!mine?`Answer: ${dl}`:right?"Correct":`Incorrect · answer ${dl}`}</h3>
       ${q.a?`<p><b>${esc(q.o[q.a])}</b></p>`:""}
       <p class="basis">${esc(BASIS[q.b])}</p>
+      ${q.b==="claude"&&q.cf?`<p class="basis">Claude's confidence: ${esc(q.cf)}</p>`:""}
+      ${q.d?`<p class="warn">Claude's note: ${q.bb&&q.o[q.bb]?`favours ${disp[L.indexOf(q.bb)]}. ${esc(q.o[q.bb])}. `:""}${esc(q.d)}</p>`:""}
       ${q.c?`<p class="warn">⚠ ${esc(q.c)}</p>`:""}
       ${q.r?`<p class="warn">Review note: ${esc(q.r)}</p>`:""}
-      ${q.x?`<p class="xp">${esc(q.x)}</p>`:""}
+      ${q.e?`<p class="xp"><b>Explanation.</b> ${esc(q.e)}</p>`:""}
+      ${q.x?`<p class="xp" style="color:var(--mute)"><b>Source note.</b> ${esc(q.x)}</p>`:""}
       <p class="src">Source: ${esc(q.src.join("; "))}${p.n?` · you have answered this ${p.n}×, ${p.k||0} correct`:""}</p>
       <p><textarea class="note" id="note" placeholder="Your note on this question" aria-label="Your note">${esc(p.note||"")}</textarea></p>
     </div>`;
@@ -375,7 +378,7 @@ function renderQ(){
     ${q.fig.length?`<div class="figs">${q.fig.map(f=>`<button data-f="${esc(f)}" aria-label="Enlarge figure"><img src="${esc(f)}" alt="Figure for this question" loading="lazy"></button>`).join("")}</div>`:""}
     ${q.fd?`<p class="fd">${esc(q.fd)}</p>`:""}
     <div class="opts">${L.map((k,j)=>{let c="",tag="";
-      if(revealed){if(k===q.a){c="right";tag="Answer"}else if(k===mine){c="wrong";tag="Your pick"}}else if(k===mine)c="pick";
+      if(revealed){if(k===q.a){c="right";tag=q.b==="claude"?"Claude's answer":"Answer"}else if(k===mine){c="wrong";tag="Your pick"}}else if(k===mine)c="pick";
       if(revealed&&!q.a&&k===mine){c="pick";tag="Your pick"}
       return `<button class="opt ${c}" data-k="${k}" ${revealed?"disabled":""}><span class="L">${disp[j]}</span><span>${esc(q.o[k])}</span><span class="tag">${tag}</span></button>`}).join("")}</div>
     ${fb}`;
@@ -432,7 +435,7 @@ function renderBrowse(){
   if(!$("bSec").options.length)$("bSec").innerHTML=`<option value="">All sections</option>`+SECS.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");
   const term=$("q").value.trim().toLowerCase(),sec=$("bSec").value;
   const words=term.split(/\s+/).filter(Boolean);
-  bRows=Q.filter(q=>(sec===""||q.s==+sec)&&(!words.length||words.every(w=>(q._t||(q._t=(q.stem+" "+Object.values(q.o).join(" ")+" "+q.x).toLowerCase())).includes(w))));
+  bRows=Q.filter(q=>(sec===""||q.s==+sec)&&(!words.length||words.every(w=>(q._t||(q._t=(q.stem+" "+Object.values(q.o).join(" ")+" "+q.x+" "+(q.e||"")).toLowerCase())).includes(w))));
   $("bCount").textContent=`${bRows.length} question${bRows.length===1?"":"s"}`;
   $("bList").innerHTML=bRows.slice(0,bShown).map((q,j)=>{const p=st(q),col=!p.last?"var(--line)":!q.a?"var(--mute)":p.last===q.a?"var(--ok)":"var(--bad)";
     return `<button class="ri" data-j="${j}"><span class="d" style="background:${col}">${p.f?"⚑":""}</span><span><span class="s">${esc(q.stem)}</span><small>${esc(SECS[q.s])} · ${esc(q.ex.join(", "))}</small></span><small>${q.fig.length?"figure":""}</small></button>`}).join("");
@@ -513,7 +516,7 @@ addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft"){go(-1);e.preventDefault()}
   else if(k==="F")$("flag").click();
 });
-addEventListener("claude:export",e=>e.detail.setRows("#bList",(view==="browse"?bRows:Q).map(q=>({Section:SECS[q.s],Question:q.stem,Options:Object.entries(q.o).map(([k,v])=>k+". "+v).join(" | "),Answer:q.a?q.a+". "+q.o[q.a]:"not marked",Basis:BASIS[q.b],Explanation:q.x,Sources:q.src.join("; ")}))));
+addEventListener("claude:export",e=>e.detail.setRows("#bList",(view==="browse"?bRows:Q).map(q=>({Section:SECS[q.s],Question:q.stem,Options:Object.entries(q.o).map(([k,v])=>k+". "+v).join(" | "),Answer:q.a?q.a+". "+q.o[q.a]:"not marked",Basis:BASIS[q.b],Explanation:[q.e,q.x].filter(Boolean).join(" Source note: "),Sources:q.src.join("; ")}))));
 
 /* ---------- boot ---------- */
 async function load(){
