@@ -1,6 +1,6 @@
 # SBEM MCQs
 
-An interactive question bank of **1158 emergency medicine multiple-choice questions** with 213 clinical figures (ECGs, X-rays, CTs, ultrasounds, photos). The questions were compiled from 25 SBEM assessment recall files (2019–2026), with duplicates across years merged.
+An interactive question bank of **1,208 emergency medicine multiple-choice questions** with 230 clinical figures (ECGs, X-rays, CTs, ultrasounds, photos). The questions were compiled from 25 SBEM assessment recall files (2019–2026) and the 2026-27 Quiz 1, with duplicates across years merged.
 
 ## Using it
 
@@ -22,7 +22,7 @@ Each answer shows how it was marked in the source:
 - **Selected:** only the option a resident chose during the exam. Not a verified key.
 - **Claude:** no answer was marked in the source (mostly the 3rd and 5th Assessments 2026), so Claude answered it and gave its confidence.
 
-Every question has a short explanation written by Claude. Any note from the source file is shown separately. In 33 questions Claude's reading differs from the answer the source marked. Those show a "Claude's note" with the option it favours and why.
+Every question has a short explanation: written by Claude, except for the 2026-27 Quiz 1, whose explanations come from the quiz file itself. Any note from the source file is shown separately. In 33 questions Claude's reading differs from the answer the source marked. Those show a "Claude's note" with the option it favours and why.
 
 Where different files marked different answers, the question shows a warning listing each one. These are recalls, not an official answer key. Check doubtful items against Rosen or Tintinalli.
 
@@ -33,26 +33,26 @@ Where different files marked different answers, the question shows a warning lis
 | Cardiology + Arrhythmia | 133 |
 | Resuscitation | 104 |
 | Pulmonary + Critical respiratory care | 45 |
-| Neurology + Neurosurgical | 42 |
+| Neurology + Neurosurgical | 50 |
 | Gastrointestinal + Hepatobiliary | 42 |
-| Infectious diseases + Sepsis | 66 |
-| Trauma | 117 |
-| Orthopedics | 72 |
-| Toxicology | 72 |
+| Infectious diseases + Sepsis | 69 |
+| Trauma | 119 |
+| Orthopedics | 82 |
+| Toxicology | 73 |
 | Environmental | 28 |
-| Endocrine + Electrolytes | 58 |
+| Endocrine + Electrolytes | 59 |
 | Nephrology | 17 |
 | Hematology and Oncology | 58 |
 | Dermatology | 15 |
-| ENT | 47 |
-| Ophthalmology | 24 |
+| ENT | 51 |
+| Ophthalmology | 29 |
 | Urology | 14 |
 | Psychiatry | 25 |
 | OB/GYN | 70 |
-| Pediatrics | 109 |
+| Pediatrics | 125 |
 
 ## Files
 
 - `index.html`: the app (plain HTML, CSS and JavaScript, no build step)
-- `questions.json`: all questions, one record per line (`s` section index, `stem`, `o` options, `a` answer, `b` answer basis, `e` Claude's explanation, `x` source note, `d`/`bb` Claude's disagreement note and favoured option, `cf` Claude's confidence, `fig` figures, `c` source conflict, `r` review note, `src` sources)
+- `questions.json`: all questions, one record per line (`s` section index, `stem`, `o` options, `a` answer, `b` answer basis, `e` explanation, `x` source note, `d`/`bb` Claude's disagreement note and favoured option, `cf` Claude's confidence, `fig` figures, `c` source conflict, `r` review note, `src` sources)
 - `figs/`: question figures

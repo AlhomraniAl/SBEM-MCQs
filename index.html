@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EM assessment question bank</title>
-<meta name="claude:search" content="An interactive emergency medicine multiple-choice question bank of about 1,150 board-style questions with figures, grouped into 20 topic sections. You pick sections, exams and filters, then practise in study mode with instant answers and explanations, or sit a timed exam and review the results. Tracks progress, flags and mistakes per section, like a qbank or board review app.">
+<meta name="claude:search" content="An interactive emergency medicine multiple-choice question bank of about 1,200 board-style questions with figures, grouped into 20 topic sections. You pick sections, exams and filters, then practise in study mode with instant answers and explanations, or sit a timed exam and review the results. Tracks progress, flags and mistakes per section, like a qbank or board review app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -533,7 +533,7 @@ function boot(saved){
     Q=data;for(const q of Q)byId[q.id]=q;
     if(S&&!S.ids.every(id=>byId[id]))S=null;
     const nk=Q.filter(q=>SURE.has(q.b)).length;
-    $("tag").textContent=`${Q.length} questions · 20 sections · 25 assessment files, 2019–2026`;
+    $("tag").textContent=`${Q.length} questions · 20 sections · 26 assessment files, 2019–2027`;
     $("load").remove();
     if(saved?.view&&S)show(saved.view);else route();
     if(S&&!S.done)startTimer();
