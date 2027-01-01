@@ -159,6 +159,25 @@ h2.h{font-size:25px;margin:26px 0 12px}
 .ri small{color:var(--mute);white-space:nowrap}
 #v-browse>.row{background:var(--glass);border:1px solid var(--line);border-radius:28px;padding:12px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:0 12px 40px var(--shadow)}
 #v-browse input[type=search],#v-browse select{border-radius:999px}
+.grp{background:var(--glass);border:1px solid var(--line);border-radius:26px;margin-bottom:12px;-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);box-shadow:0 10px 32px var(--shadow)}
+.grp>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,160px) 20px;gap:14px;align-items:center;padding:16px 20px;min-height:64px}
+.grp>summary::-webkit-details-marker,.sub>summary::-webkit-details-marker{display:none}
+.grp>summary::after,.sub>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);justify-self:center;transition:transform .15s}
+.grp[open]>summary::after,.sub[open]>summary::after{transform:rotate(-135deg)}
+.gt b{display:block;font:600 20px/1.2 Blinker,sans-serif}.gt small{color:var(--mute);font-size:13.5px}
+.gbar{height:7px;border-radius:9px;background:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.1));overflow:hidden;box-shadow:inset 0 0 0 1px light-dark(rgba(12,74,79,.14),rgba(255,255,255,.06))}.gbar i{display:block;height:100%;background:var(--bar)}
+.gin{padding:0 14px 14px}
+.btn.sm{min-height:40px;padding:8px 18px;font-size:15px}
+.sub{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:8px}
+.sub>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:12px;align-items:center;padding:11px 16px;min-height:48px;font:600 16.5px/1.25 Blinker,sans-serif}
+.sub>summary small{font:500 13px/1 "Open Sans",sans-serif;color:var(--mute);background:var(--solid);border-radius:99px;padding:4px 10px}
+.ql{padding:0 8px 10px;display:grid;gap:4px}
+.qr{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:10px;align-items:center;text-align:left;border:0;background:transparent;border-radius:14px;padding:8px 8px;font-size:14.5px;line-height:1.4;color:var(--ink)}
+.qr:hover{background:var(--solid)}
+.qr .qn{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;font:600 13px/1 Blinker,sans-serif;background:var(--solid)}
+.qr .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qr .fl{color:var(--warn)}.qr .fg{font-size:12px;color:var(--teal);background:light-dark(#d9ecee,rgba(124,201,206,.15));border-radius:99px;padding:2px 8px}
+@media(max-width:560px){.grp>summary{grid-template-columns:minmax(0,1fr) 18px}.gbar{grid-column:1;grid-row:2}.grp>summary::after{grid-column:2;grid-row:1}}
 /* overlays */
 #lb{position:fixed;inset:0;background:rgba(6,24,26,.88);display:flex;align-items:center;justify-content:center;z-index:50;padding:14px;overflow:auto}
 #lb img{max-width:100%;max-height:100%;background:#fff;border-radius:16px;cursor:zoom-in}
@@ -247,13 +266,12 @@ h2.h{font-size:25px;margin:26px 0 12px}
 <section id="v-results" class="hidden"></section>
 
 <section id="v-browse" class="hidden">
-  <div class="row" style="margin-bottom:14px">
-    <input type="search" id="q" placeholder="Search stems, options and explanations" aria-label="Search questions" style="flex:2 1 260px">
+  <div class="row" style="margin-bottom:12px">
+    <input type="search" id="q" placeholder="Search questions, options and explanations" aria-label="Search questions" style="flex:2 1 260px">
     <select id="bSec" aria-label="Section" style="flex:1 1 200px"></select>
   </div>
-  <p class="hint" id="bCount" style="margin:0 0 8px"></p>
-  <div class="rlist" id="bList"></div>
-  <div class="row" style="justify-content:center;margin-top:14px"><button class="ib hidden" id="bMore">Show more</button><button class="btn hidden" id="bPrac">Practise these</button></div>
+  <p class="hint" id="bCount" style="margin:0 4px 10px"></p>
+  <div id="bTree"></div>
 </section>
 
 <section id="v-progress" class="hidden"></section>
@@ -446,19 +464,35 @@ function bar(label,c,w,n,extra=""){
 }
 
 /* ---------- browse ---------- */
-let bRows=[],bShown=60;
+let bRows=[],bOpen=new Set(),bLists={};
+function exKey(e){const y=+((e.match(/20\d\d/)||["9999"])[0]),o=/quiz/i.test(e)?9.5:+((e.match(/(\d)(?:st|nd|rd|th)/i)||[0,9])[1]);return[y,o+(/promotion/i.test(e)?.5:0)+(/revised|central/i.test(e)?.2:0)]}
+function exCmp(a,b){const x=exKey(a),y=exKey(b);return x[0]-y[0]||x[1]-y[1]||a.localeCompare(b)}
+function qnum(q,e){for(const s of q.src){const m=s.match(/^(.*?) Q(\w+)/);if(m&&m[1]===e)return m[2]}return ""}
+function numCmp(a,b){const x=parseInt(a)||9999,y=parseInt(b)||9999;return x-y||String(a).localeCompare(String(b))}
+function dot(q){const p=st(q);return !p.last?"var(--line)":!q.a?"var(--mute)":p.last===q.a?"var(--ok)":"var(--bad)"}
 function renderBrowse(){
   if(!$("bSec").options.length)$("bSec").innerHTML=`<option value="">All sections</option>`+SECS.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");
-  const term=$("q").value.trim().toLowerCase(),sec=$("bSec").value;
-  const words=term.split(/\s+/).filter(Boolean);
-  bRows=Q.filter(q=>(sec===""||q.s==+sec)&&(!words.length||words.every(w=>(q._t||(q._t=(q.stem+" "+Object.values(q.o).join(" ")+" "+q.x+" "+(q.e||"")).toLowerCase())).includes(w))));
-  $("bCount").textContent=`${bRows.length} question${bRows.length===1?"":"s"}`;
-  $("bList").innerHTML=bRows.slice(0,bShown).map((q,j)=>{const p=st(q),col=!p.last?"var(--line)":!q.a?"var(--mute)":p.last===q.a?"var(--ok)":"var(--bad)";
-    return `<button class="ri" data-j="${j}"><span class="d" style="background:${col}">${p.f?"⚑":""}</span><span><span class="s">${esc(q.stem)}</span><small>${esc(SECS[q.s])} · ${esc(q.ex.join(", "))}</small></span><small>${q.fig.length?"figure":""}</small></button>`}).join("");
-  $("bMore").classList.toggle("hidden",bRows.length<=bShown);
-  $("bPrac").classList.toggle("hidden",!bRows.length);$("bPrac").textContent=`Practise these ${bRows.length}`;
+  const term=$("q").value.trim().toLowerCase(),sec=$("bSec").value,words=term.split(/\s+/).filter(Boolean),searching=words.length>0;
+  bRows=Q.filter(q=>(sec===""||q.s==+sec)&&(!searching||words.every(w=>(q._t||(q._t=(q.stem+" "+Object.values(q.o).join(" ")+" "+q.x+" "+(q.e||"")).toLowerCase())).includes(w))));
+  const G=new Map();
+  for(const q of bRows)for(const e of q.ex){if(!G.has(e))G.set(e,new Map());const m=G.get(e);if(!m.has(q.s))m.set(q.s,[]);m.get(q.s).push({q,n:qnum(q,e)})}
+  bLists={};
+  const exams=[...G.keys()].sort(exCmp);
+  $("bCount").textContent=searching||sec!==""?`${bRows.length} matching question${bRows.length===1?"":"s"} in ${exams.length} assessment${exams.length===1?"":"s"}`:`${exams.length} assessments · ${Q.length} questions. Open an assessment, then a section.`;
+  $("bTree").innerHTML=exams.map((e,ei)=>{
+    const m=G.get(e),all=[...m.values()].flat(),done=all.filter(x=>st(x.q).last).length,k="e"+ei;
+    const secs=[...m.keys()].sort((x,y)=>x-y);
+    const allIds=all.slice().sort((x,y)=>x.q.s-y.q.s||numCmp(x.n,y.n)).map(x=>x.q.id);bLists[k]=allIds;
+    const open=searching||bOpen.has(e);
+    return `<details class="grp" data-e="${esc(e)}" ${open?"open":""}><summary><span class="gt"><b>${esc(e)}</b><small>${all.length} question${all.length>1?"s":""} · ${secs.length} section${secs.length>1?"s":""} · ${done} done</small></span><span class="gbar"><i style="width:${all.length?done/all.length*100:0}%"></i></span></summary>
+      <div class="gin"><div class="row" style="margin-bottom:10px"><button class="btn sm" data-prac="${k}">Practise all ${all.length}</button></div>
+      ${secs.map(s=>{const items=m.get(s).sort((x,y)=>numCmp(x.n,y.n)),sk=k+"s"+s,sopen=searching||bOpen.has(e+"|"+s);bLists[sk]=items.map(x=>x.q.id);
+        return `<details class="sub" data-k="${sk}" data-o="${esc(e+"|"+s)}" ${sopen?"open":""}><summary><span>${esc(SECS[s])}</span><small>${items.length}</small></summary><div class="ql">${sopen?rows(items,sk):""}</div></details>`}).join("")}
+      </div></details>`}).join("")||`<p class="hint">No questions match.</p>`;
 }
-
+function rows(items,sk){
+  return items.map((x,j)=>`<button class="qr" data-l="${sk}" data-j="${j}"><span class="qn" style="border-color:${dot(x.q)}">${esc(x.n||"·")}</span><span class="s">${esc(x.q.stem.split("\n").pop().length>40?x.q.stem:x.q.stem)}</span>${st(x.q).f?`<span class="fl">⚑</span>`:""}${x.q.fig.length?`<span class="fg">figure</span>`:""}</button>`).join("")+`<button class="lnk" data-prac="${sk}" style="margin:6px 4px 0">Practise this section</button>`;
+}
 /* ---------- progress ---------- */
 function renderProgress(){
   let seen=0,keyed=0,c=0,fl=0,wr=0;
@@ -512,11 +546,12 @@ $("v-results").addEventListener("click",e=>{const t=e.target;
   else if(t.id==="rvWrong"){start(S.ids.filter(id=>byId[id].a&&S.ans[id]!==byId[id].a),{mode:"study"})}
   else if(t.id==="rvNew"){location.hash="practice";show("practice")}
   else{const r=t.closest(".ri");if(r){S.i=+r.dataset.j;show("quiz")}}});
-let bt;$("q").addEventListener("input",()=>{clearTimeout(bt);bt=setTimeout(()=>{bShown=60;renderBrowse()},200)});
-$("bSec").onchange=()=>{bShown=60;renderBrowse()};
-$("bMore").onclick=()=>{bShown+=60;renderBrowse()};
-$("bPrac").onclick=()=>start(bRows.map(q=>q.id),{mode:"study",keepOrder:true});
-$("bList").addEventListener("click",e=>{const r=e.target.closest(".ri");if(r)start(bRows.map(q=>q.id),{mode:"study",keepOrder:true,at:+r.dataset.j,noShuf:true})});
+let bt;$("q").addEventListener("input",()=>{clearTimeout(bt);bt=setTimeout(renderBrowse,200)});
+$("bSec").onchange=renderBrowse;
+$("bTree").addEventListener("toggle",e=>{const d=e.target;if(d.classList.contains("grp")){d.open?bOpen.add(d.dataset.e):bOpen.delete(d.dataset.e)}
+  else if(d.classList.contains("sub")){d.open?bOpen.add(d.dataset.o):bOpen.delete(d.dataset.o);const ql=d.querySelector(".ql");if(d.open&&!ql.innerHTML){const ids=bLists[d.dataset.k]||[];const e2=d.dataset.o.split("|")[0];ql.innerHTML=rows(ids.map(id=>({q:byId[id],n:qnum(byId[id],e2)})),d.dataset.k)}}},true);
+$("bTree").addEventListener("click",e=>{const pb=e.target.closest("[data-prac]");if(pb){start(bLists[pb.dataset.prac],{mode:"study",keepOrder:true});return}
+  const r=e.target.closest(".qr");if(r)start(bLists[r.dataset.l],{mode:"study",keepOrder:true,at:+r.dataset.j,noShuf:true})});
 $("v-progress").addEventListener("click",e=>{const t=e.target;
   if(t.id==="pgWrong")start(Q.filter(isWrong).map(q=>q.id),{mode:"study"});
   else if(t.id==="pgFlag")start(Q.filter(q=>st(q).f).map(q=>q.id),{mode:"study"});
@@ -532,7 +567,7 @@ addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft"){go(-1);e.preventDefault()}
   else if(k==="F")$("flag").click();
 });
-addEventListener("claude:export",e=>e.detail.setRows("#bList",(view==="browse"?bRows:Q).map(q=>({Section:SECS[q.s],Question:q.stem,Options:Object.entries(q.o).map(([k,v])=>k+". "+v).join(" | "),Answer:q.a?q.a+". "+q.o[q.a]:"not marked",Basis:BASIS[q.b],Explanation:[q.e,q.x].filter(Boolean).join(" Source note: "),Sources:q.src.join("; ")}))));
+addEventListener("claude:export",e=>e.detail.setRows("#bTree",(view==="browse"?bRows:Q).map(q=>({Section:SECS[q.s],Question:q.stem,Options:Object.entries(q.o).map(([k,v])=>k+". "+v).join(" | "),Answer:q.a?q.a+". "+q.o[q.a]:"not marked",Basis:BASIS[q.b],Explanation:[q.e,q.x].filter(Boolean).join(" Source note: "),Sources:q.src.join("; ")}))));
 
 /* ---------- boot ---------- */
 async function load(){
